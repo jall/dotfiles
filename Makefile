@@ -1,33 +1,17 @@
-.PHONY: base personal givedirectly symlinks brew brew_bundle osx terminal gpg_key ssh_key
+.PHONY: base symlinks brew brew_bundle osx terminal gpg_key ssh_key
 
-base: symlinks brew_bundle terminal osx
-ifeq ('',$(shell gpg --list-secret-keys | grep sec))
-	$(MAKE) gpg_key
-else
-	@echo 'GPG key already exists'
-endif
-ifeq ('', $(shell find ${HOME}/.ssh -iname "*.pub"))
-	$(MAKE) ssh_key
-else
-	@echo 'SSH key already exists'
-endif
+# Absolute path, as brew isn't on the PATH until a new shell starts after install
+BREW := /opt/homebrew/bin/brew
 
-personal: brew
-	brew bundle --file=overrides/personal/Brewfile
-
-givedirectly: brew
-	brew bundle --file=overrides/givedirectly/Brewfile
+base: symlinks brew_bundle terminal osx ssh_key
 
 symlinks:
 	# Ensure required directories exist before copying into them
 	mkdir -p ${HOME}/.config/me
 	mkdir -p ${HOME}/.gnupg
-	mkdir -p ${HOME}/.lein
-	mkdir -p ${HOME}/.stack
+	mkdir -p -m 700 ${HOME}/.ssh
 	mkdir -p ${HOME}/.vim
 	mkdir -p ${HOME}/bin
-	mkdir -p ${HOME}/personal
-	mkdir -p ${HOME}/work
 
 	# Symlink dotfiles
 	@ln -svfn $(CURDIR)/system/.zshrc ${HOME}
@@ -44,9 +28,7 @@ symlinks:
 
 	@ln -svfn $(CURDIR)/.prettierrc ${HOME}
 
-	@ln -svfn $(CURDIR)/lein/profiles.clj ${HOME}/.lein
-
-	@ln -svfn $(CURDIR)/stack/config.yaml ${HOME}/.stack/config.yaml
+	@ln -svfn $(CURDIR)/ssh/config ${HOME}/.ssh/config
 
 	@ln -svfn $(CURDIR)/gpg/gpg-agent.conf ${HOME}/.gnupg
 
@@ -54,15 +36,12 @@ symlinks:
 	chmod 600 ~/.gnupg/*
 	chmod 700 ~/.gnupg
 
-BREW_INSTALLED := $(shell command -v brew 2> /dev/null)
 brew:
-ifndef BREW_INSTALLED
-	ruby -e "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
-endif
+	@[ -x $(BREW) ] || /bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
 brew_bundle: brew
-	brew update
-	brew bundle
+	$(BREW) update
+	$(BREW) bundle --file=$(CURDIR)/Brewfile
 
 osx:
 	# Save screenshots to Downloads
@@ -116,37 +95,36 @@ osx:
 	sudo pmset -c sleep 0
 
 	# Disable the sound effects on boot (requires sudo)
-	sudo nvram SystemAudioVolume=" "
+	sudo nvram StartupMute=%01
 
 	# Disable UI sound effects
 	defaults write 'Apple Global Domain' com.apple.sound.uiaudio.enabled -bool false
 
+	# Firewall: block unsolicited incoming connections & don't answer probes
+	sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
+	sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
+
 terminal:
 	# Add iTerm shell integration
-	@[ -f ${HOME}/.config/.iterm2_shell_integration.zsh ] || curl -L https://iterm2.com/shell_integration/zsh -o ${HOME}/.config/.iterm2_shell_integration.zsh
+	@[ -f ${HOME}/.config/.iterm2_shell_integration.zsh ] || curl -fL https://iterm2.com/shell_integration/zsh -o ${HOME}/.config/.iterm2_shell_integration.zsh
 
-	# Import iTerm preferences
-	@ln -svfn $(CURDIR)/iterm/com.googlecode.iterm2.plist ${HOME}/Library/Preferences
+	# Load iTerm preferences from this repo
+	defaults write com.googlecode.iterm2 PrefsCustomFolder -string $(CURDIR)/iterm
+	defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
 
+# Not part of base: commits are signed with the SSH key instead.
+# GnuPG can't make post-quantum signing keys yet, so if you do need a key pick
+# RSA 4096 or NIST P-384. Avoid Curve 25519 and NIST P-256.
 gpg_key:
-	# Prompt for GPG key generation
 	gpg --full-generate-key --expert
 
-	@echo "Please restart your computer to enable pinentry-mac."
-	@echo "Once active, pinentry-mac will prompt for your key's"
-	@echo "passphrase the next time you attempt to sign with it.";
-	@echo "Choose 'Save to Keychain' to store your passphrase in OSX's Keychain."
-	@echo "This allows automatic signing without prompting for the passphrase continually.";
-	@echo "";
-	@echo "You may also want to add your key to your local git config (~/.gitconfig_local).";
-	@echo "This allows for automatic GPG signing of every commit/tag you make.";
-	@echo "";
-	@echo "You may also want to add your GPG key to Github."
-	@echo 'You can view instructions on how to do this here:'
-	@echo 'https://help.github.com/articles/adding-a-new-gpg-key-to-your-github-account'
-
-# I'm going with the modern ed25519 for the moment, and supplementing it
-# with an older RSA key if my workflow turns out to need it.
+# ECDSA P-384 is what GitHub recommends while it doesn't accept post-quantum keys.
+# It's a stopgap: move to "-t mldsa44-ed25519" once GitHub takes it.
+SSH_KEY := ${HOME}/.ssh/id_ecdsa
 ssh_key:
-	# Prompt for ssh key generation
-	ssh-keygen -t ed25519
+	@[ -f $(SSH_KEY) ] || /usr/bin/ssh-keygen -t ecdsa -b 384 -f $(SSH_KEY)
+	/usr/bin/ssh-add --apple-use-keychain $(SSH_KEY)
+	git config --file ${HOME}/.gitconfig_local user.signingkey $(SSH_KEY).pub
+	git config --file ${HOME}/.gitconfig_local commit.gpgsign true
+	@echo 'If you have not yet, add this key at https://github.com/settings/keys twice, as an authentication key and as a signing key:'
+	@cat $(SSH_KEY).pub

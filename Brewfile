@@ -1,7 +1,6 @@
-tap "homebrew/bundle"
-tap "homebrew/cask-fonts"
-tap "homebrew/cask-versions"
-tap "homebrew/services"
+# Take over apps that were already installed by hand, instead of failing
+cask_args adopt: true
+
 brew "bat"
 brew "fzf"
 brew "git"

@@ -53,18 +53,10 @@ export GREP_OPTIONS='--color=auto'
 # GPG requires this to prompt for signing correctly, e.g. when signing git commits
 export GPG_TTY=$TTY
 
-# Directory
-export WORK_DIR="${HOME}/work"
-
-# Use fd (or ripgrep) so fzf doesn't search gitignored files by default
-export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+# Use ripgrep so fzf doesn't search gitignored files by default
+export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git"'
 # Allows fuzzy finding in the middle of expressions via CTRL-T
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-
-# Base directories for `cd`
-if test “${PS1+set}”; then
-  export CDPATH="${CDPATH}:${HOME}/work"
-fi
 
 # brew env vars
 eval "$(/opt/homebrew/bin/brew shellenv)"

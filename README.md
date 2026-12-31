@@ -21,58 +21,40 @@ git clone https://github.com/jall/dotfiles.git "${HOME}/.dotfiles"
 cd ${HOME}/.dotfiles
 ```
 
-Run the appropriate make commands
+Run make from a terminal, as it will ask for your password and an SSH key passphrase
 
 ```sh
 make base
-make personal
-make $WORKPLACE
 ```
 
 ### Git
 
-My git setup accepts an (optional) `~/.gitconfig_local` file which can be used for machine specific overrides. This is generally used to swap out the email for a work one, or adding a specific GPG signing key to use.
+My git setup accepts an (optional) `~/.gitconfig_local` file which can be used for machine specific overrides. `make ssh_key` uses it to turn on commit signing. It can also swap out the email.
 
 E.g. adding
 
 ```sh
 [user]
-    email = jon@currentemployer.com
+    email = someone@example.com
 ```
 
 will override the email my commits are signed with on this machine.
 
+### SSH and signing keys
+
+`make base` generates an SSH key if there isn't one, and signs commits with it. Add it to [GitHub](https://github.com/settings/keys) twice: once as an authentication key, once as a signing key.
+
+The key is ECDSA P-384. 256-bit curves (Ed25519, P-256) were [deprecated by NIST in December 2026](https://postquantum.com/security-pqc/nist-deprecates-p256-ed25519/), and GitHub doesn't accept post-quantum keys yet. Once it does, replace the key with `ssh-keygen -t mldsa44-ed25519`. Connections to GitHub already use post-quantum key exchange.
+
+**Store the passphrase in a password manager.**
+
 ### GPG
 
-If no GPG key exists on this machine, generate a new one.
-
-```sh
-make gpg_key
-```
-
-[Github has good instructions](https://help.github.com/articles/generating-a-new-gpg-key) on what details to enter. For key type, RSA is standard & works everywhere, but elliptic curves are potentially stronger/faster/more future proof (probably want Curve 25519 or NIST P-521).
-
-**Make sure to store the passphrase in keychain/a password manager.**
-
-After this, add the new key id to local git config (`~/.gitconfig_local`) to enable automatic commit/tag signing with these parameters:
-
-```sh
-[user]
-    signingkey = MY_KEY_ID
-[commit]
-    gpgsign = true
-
-```
-
-Then [upload the public key to Github](https://help.github.com/articles/adding-a-new-gpg-key-to-your-github-account) so commits are verified as coming from me. **This only works if the email in the GPG key and Github profile match.**
-
-For automatic signing, the `pinentry-mac` program can be used. This will pop up when GPG asks for the key passphrase (e.g. when signing a commit), and the passphrase can then be stored in the OSX keychain so it's automatically used from that point on when signed in.
+GPG isn't used for commits any more, and GnuPG can't make post-quantum signing keys yet. If you need a key for something else, run `make gpg_key` and pick RSA 4096 or NIST P-384.
 
 ## Todo
 
-- enable filevault
-- swap flux to NightShift
-- [Calva](https://calva.io/) for Clojure, instead of Cursive/Intellij
+- Move the SSH key to `mldsa44-ed25519` once GitHub accepts it
 - [Look into using GNU Stow for managing symlinks](https://alexpearce.me/2016/02/managing-dotfiles-with-stow/)
 - Use `add_to_path` function for .path?
 

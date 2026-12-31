@@ -1,0 +1,5 @@
+# Keep key passphrases in the macOS keychain
+Host *
+  IgnoreUnknown UseKeychain
+  UseKeychain yes
+  AddKeysToAgent yes

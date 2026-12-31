@@ -1,20 +1,4 @@
-#! /usr/bin/env node
+#!/usr/bin/env bash
 
-const dns = require('dns')
-const os = require('os')
-
-async function getLANIP() {
-  return await new Promise((resolve, reject) => {
-    dns.lookup(os.hostname(), null, (err, addr) => {
-      if (err) {
-        return reject(err)
-      }
-
-      return resolve(addr)
-    })
-  })
-}
-
-(async function () {
-    console.log(await getLANIP())
-})()
+# IP address of whichever interface currently holds the default route
+ipconfig getifaddr "$(route -n get default | awk '/interface:/ {print $2}')"

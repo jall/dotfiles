@@ -41,6 +41,7 @@
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f
 [gpg]
+	format = ssh
 	program = /opt/homebrew/bin/gpg
 [branch]
 	sort = -committerdate

@@ -1,9 +1,9 @@
-.PHONY: base symlinks brew brew_bundle osx terminal gpg_key ssh_key
+.PHONY: base symlinks brew brew_bundle osx terminal icons gpg_key ssh_key
 
 # Absolute path, as brew isn't on the PATH until a new shell starts after install
 BREW := /opt/homebrew/bin/brew
 
-base: symlinks brew_bundle terminal osx ssh_key
+base: symlinks brew_bundle terminal osx ssh_key icons
 
 symlinks:
 	# Ensure required directories exist before copying into them
@@ -137,6 +137,12 @@ terminal:
 	# Load iTerm preferences from this repo
 	defaults write com.googlecode.iterm2 PrefsCustomFolder -string $(CURDIR)/iterm
 	defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
+
+# macOS asks to let your terminal manage other apps the first time. Run this again
+# if an app update brings its old icon back.
+icons:
+	$(CURDIR)/bin/set-app-icon /Applications/Zen.app $(CURDIR)/icons/zen.png
+	killall Dock
 
 # Not part of base: commits are signed with the SSH key instead.
 # GnuPG can't make post-quantum signing keys yet, so if you do need a key pick

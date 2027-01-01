@@ -1,0 +1,27 @@
+#!/usr/bin/env swift
+
+// Gives an app a custom icon, like pasting one into Finder's Get Info window.
+// Usage: set-app-icon <app> [image]
+// Leave out the image to go back to the app's own icon.
+import AppKit
+
+let args = Array(CommandLine.arguments.dropFirst())
+guard (1...2).contains(args.count) else {
+  print("usage: set-app-icon <app> [image]")
+  exit(1)
+}
+
+var image: NSImage?
+if args.count == 2 {
+  image = NSImage(contentsOfFile: args[1])
+  guard image != nil else {
+    print("set-app-icon: couldn't read \(args[1])")
+    exit(1)
+  }
+}
+
+guard NSWorkspace.shared.setIcon(image, forFile: args[0], options: []) else {
+  print("set-app-icon: couldn't change \(args[0])")
+  print("Allow your terminal in System Settings > Privacy & Security > App Management, then try again")
+  exit(1)
+}

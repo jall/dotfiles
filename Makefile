@@ -90,6 +90,7 @@ osx:
 
 	# Only keep the apps I use in the Dock
 	defaults write com.apple.dock persistent-apps -array
+	defaults write com.apple.dock persistent-others -array
 	@for app in $(DOCK_APPS); do \
 		url=$$(echo "/Applications/$$app.app/" | sed 's/ /%20/g'); \
 		defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-type</key><string>file-tile</string><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>file://$$url</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>"; \

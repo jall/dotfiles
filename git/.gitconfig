@@ -11,6 +11,7 @@
 [push]
 	default = simple
 	followTags = true
+	autoSetupRemote = true
 [pull]
 	rebase = true
 [alias]
@@ -43,6 +44,8 @@
 [gpg]
 	format = ssh
 	program = /opt/homebrew/bin/gpg
+[gpg "ssh"]
+	allowedSignersFile = ~/.ssh/allowed_signers
 [branch]
 	sort = -committerdate
 [fetch]

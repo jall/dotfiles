@@ -97,6 +97,9 @@ osx:
 	done
 	killall Dock
 
+	# Light mode by day, dark mode by night
+	defaults write -g AppleInterfaceStyleSwitchesAutomatically -bool true
+
 	# Scroll down to go down the page (turns off "natural" scrolling)
 	defaults write -g com.apple.swipescrolldirection -bool false
 	# Apply the scroll direction now rather than at next login
@@ -104,6 +107,9 @@ osx:
 
 	# Night Shift from sunset to sunrise, as warm as it goes
 	$(CURDIR)/bin/night-shift 2700
+
+	# Touch ID for sudo. This file survives macOS updates, unlike /etc/pam.d/sudo
+	@[ -f /etc/pam.d/sudo_local ] || sudo sh -c "sed 's/^#auth/auth/' /etc/pam.d/sudo_local.template > /etc/pam.d/sudo_local"
 
 	# Name of this Mac, as shown in Finder, on the network and in the shell
 	sudo scutil --set ComputerName $(MAC_NAME)
@@ -158,5 +164,7 @@ ssh_key:
 	/usr/bin/ssh-add --apple-use-keychain $(SSH_KEY)
 	git config --file ${HOME}/.gitconfig_local user.signingkey $(SSH_KEY).pub
 	git config --file ${HOME}/.gitconfig_local commit.gpgsign true
+	# Lets git check my own signatures locally
+	echo "$$(git config user.email) namespaces=\"git\" $$(cat $(SSH_KEY).pub)" > ${HOME}/.ssh/allowed_signers
 	@echo 'If you have not yet, add this key at https://github.com/settings/keys twice, as an authentication key and as a signing key:'
 	@cat $(SSH_KEY).pub

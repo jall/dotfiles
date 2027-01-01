@@ -5,9 +5,16 @@ fi
 
 test -e "${HOME}/.config/.iterm2_shell_integration.zsh" && source "${HOME}/.config/.iterm2_shell_integration.zsh"
 
+# brew env vars. Needs to come before compinit, so it finds brew's completions.
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
 ################
 # Autocomplete #
 ################
+
+# Tab completion for commands, git branches etc
+autoload -Uz compinit
+compinit
 
 # brew --prefix zsh-autosuggestions
 source /opt/homebrew/opt/zsh-autosuggestions/share/zsh-autosuggestions/zsh-autosuggestions.zsh
@@ -57,9 +64,6 @@ export GPG_TTY=$TTY
 export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git"'
 # Allows fuzzy finding in the middle of expressions via CTRL-T
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-
-# brew env vars
-eval "$(/opt/homebrew/bin/brew shellenv)"
 
 #############
 # Functions #

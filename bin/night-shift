@@ -1,0 +1,50 @@
+#!/usr/bin/env swift
+
+// Turns on Night Shift from sunset to sunrise, at the given colour temperature.
+// Usage: night-shift [kelvin]
+//
+// macOS has no public setting for this, so it uses the private CoreBrightness
+// framework that System Settings talks to. May need fixing after a macOS update.
+import Foundation
+
+@objc protocol BlueLightClient {
+  func getCCTRange(_ range: UnsafeMutablePointer<Float>) -> Bool
+  func getCCT(_ kelvin: UnsafeMutablePointer<Float>) -> Bool
+  func setCCT(_ kelvin: Float, commit: Bool) -> Bool
+  func setMode(_ mode: Int32) -> Bool
+}
+
+func fail(_ message: String) -> Never {
+  FileHandle.standardError.write(Data("night-shift: \(message)\n".utf8))
+  exit(1)
+}
+
+let sunsetToSunrise: Int32 = 1
+guard let kelvin = Float(CommandLine.arguments.dropFirst().first ?? "2700") else {
+  fail("usage: night-shift [kelvin]")
+}
+
+dlopen("/System/Library/PrivateFrameworks/CoreBrightness.framework/CoreBrightness", RTLD_NOW)
+guard let type = NSClassFromString("CBBlueLightClient") as? NSObject.Type else {
+  fail("this macOS version has no CBBlueLightClient")
+}
+let object = type.init()
+for name in ["getCCTRange:", "getCCT:", "setCCT:commit:", "setMode:"] {
+  guard object.responds(to: NSSelectorFromString(name)) else {
+    fail("this macOS version no longer supports \(name)")
+  }
+}
+let client = unsafeBitCast(object, to: BlueLightClient.self)
+
+var range: [Float] = [0, 0, 0]
+guard client.getCCTRange(&range) else { fail("couldn't read the supported range") }
+guard (range[0]...range[1]).contains(kelvin) else {
+  fail("\(kelvin)K is outside the supported \(range[0])-\(range[1])K")
+}
+
+guard client.setCCT(kelvin, commit: true) else { fail("couldn't set the temperature") }
+guard client.setMode(sunsetToSunrise) else { fail("couldn't set the schedule") }
+
+var actual: Float = 0
+guard client.getCCT(&actual) else { fail("couldn't read the temperature back") }
+print("Night Shift: sunset to sunrise at \(Int(actual))K")

@@ -43,6 +43,10 @@ brew_bundle: brew
 	$(BREW) update
 	$(BREW) bundle --file=$(CURDIR)/Brewfile
 
+# Apps kept in the Dock, in order. Finder is always there.
+DOCK_APPS := "Zen" "Claude" "Visual Studio Code" "iTerm" "Spotify"
+MAC_NAME := terra
+
 osx:
 	# Save screenshots to Downloads
 	defaults write com.apple.screencapture location -string ${HOME}/Downloads
@@ -83,6 +87,27 @@ osx:
 
 	# Stop recent apps leaving icons in the Dock
 	defaults write com.apple.dock show-recents -bool false
+
+	# Only keep the apps I use in the Dock
+	defaults write com.apple.dock persistent-apps -array
+	@for app in $(DOCK_APPS); do \
+		url=$$(echo "/Applications/$$app.app/" | sed 's/ /%20/g'); \
+		defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-type</key><string>file-tile</string><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>file://$$url</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>"; \
+	done
+	killall Dock
+
+	# Scroll down to go down the page (turns off "natural" scrolling)
+	defaults write -g com.apple.swipescrolldirection -bool false
+	# Apply the scroll direction now rather than at next login
+	/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+
+	# Night Shift from sunset to sunrise, as warm as it goes
+	$(CURDIR)/bin/night-shift 2700
+
+	# Name of this Mac, as shown in Finder, on the network and in the shell
+	sudo scutil --set ComputerName $(MAC_NAME)
+	sudo scutil --set LocalHostName $(MAC_NAME)
+	sudo scutil --set HostName $(MAC_NAME)
 
 	# Battery / Power Adapter - turn display off after 15 min
 	sudo pmset -b displaysleep 15
